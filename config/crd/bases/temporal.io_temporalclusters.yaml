@@ -370,6 +370,11 @@ spec:
                 authorization:
                   description: Authorization allows authorization configuration for the temporal cluster.
                   properties:
+                    audience:
+                      description: |-
+                        Audience is the audience a JWT token must carry in its "aud" claim. Unset accepts any audience.
+                        It needs Temporal 1.29 or later and the default claim mapper.
+                      type: string
                     authorizer:
                       description: |-
                         Authorizer defines the authorization mechanism to be used. It can be left as an empty string to

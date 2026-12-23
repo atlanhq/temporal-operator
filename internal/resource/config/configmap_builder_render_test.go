@@ -161,3 +161,22 @@ func TestAuthorizationRefreshesSigningKeysEveryMinuteByDefault(t *testing.T) {
 
 	assert.Equal(t, "1m0s", lookup(t, global, "authorization", "jwtKeyProvider", "refreshInterval"))
 }
+
+func TestAuthorizationRendersAudience(t *testing.T) {
+	authorization := &v1beta1.AuthorizationSpec{
+		ClaimMapper: "default",
+		Audience:    "temporal",
+	}
+	global := renderedGlobal(t, renderableCluster(&v1beta1.FrontendMTLSSpec{Enabled: true}, authorization))
+
+	assert.Equal(t, "temporal", lookup(t, global, "authorization", "audience"))
+}
+
+func TestAuthorizationOmitsUnsetAudience(t *testing.T) {
+	authorization := &v1beta1.AuthorizationSpec{ClaimMapper: "default"}
+	global := renderedGlobal(t, renderableCluster(&v1beta1.FrontendMTLSSpec{Enabled: true}, authorization))
+
+	rendered, ok := global["authorization"].(map[string]any)
+	assert.True(t, ok)
+	assert.NotContains(t, rendered, "audience")
+}

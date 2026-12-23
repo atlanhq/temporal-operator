@@ -103,6 +103,63 @@ func TestValidatePermissionsRegex(t *testing.T) {
 	}
 }
 
+func clusterWithAudience(v, audience string) *v1beta1.TemporalCluster {
+	return &v1beta1.TemporalCluster{
+		TypeMeta:   v1beta1.TemporalClusterTypeMeta,
+		ObjectMeta: metav1.ObjectMeta{Name: "fake"},
+		Spec: v1beta1.TemporalClusterSpec{
+			Version: version.MustNewVersionFromString(v),
+			Authorization: &v1beta1.AuthorizationSpec{
+				ClaimMapper: "default",
+				Audience:    audience,
+			},
+		},
+	}
+}
+
+func TestValidateAudience(t *testing.T) {
+	withoutClaimMapper := clusterWithAudience("1.30.6", "temporal")
+	withoutClaimMapper.Spec.Authorization.ClaimMapper = ""
+	withDefaultAuthorizer := clusterWithAudience("1.30.6", "temporal")
+	withDefaultAuthorizer.Spec.Authorization.Authorizer = "default"
+	tests := map[string]struct {
+		cluster     *v1beta1.TemporalCluster
+		expectedErr string
+	}{
+		"accepted on 1.29": {
+			cluster: clusterWithAudience("1.29.0", "temporal"),
+		},
+		"accepted with the noop authorizer, which still rejects tokens for another audience": {
+			cluster: clusterWithAudience("1.30.6", "temporal"),
+		},
+		"accepted with the default authorizer": {
+			cluster: withDefaultAuthorizer,
+		},
+		"unset on 1.28 is fine": {
+			cluster: clusterWithAudience("1.28.1", ""),
+		},
+		"refused before 1.29, which ignores it": {
+			cluster:     clusterWithAudience("1.28.1", "temporal"),
+			expectedErr: "spec.authorization.audience",
+		},
+		"refused without the default claim mapper, the only one that reads it": {
+			cluster:     withoutClaimMapper,
+			expectedErr: "spec.authorization.claimMapper",
+		},
+	}
+	wh := &webhooks.TemporalClusterWebhook{AvailableAPIs: &discovery.AvailableAPIs{}}
+	for name, test := range tests {
+		t.Run(name, func(tt *testing.T) {
+			_, err := wh.ValidateCreate(context.Background(), test.cluster)
+			if test.expectedErr == "" {
+				assert.NoError(tt, err)
+				return
+			}
+			assert.ErrorContains(tt, err, test.expectedErr)
+		})
+	}
+}
+
 func clusterWithFrontendTLS(requireClientAuth *bool, authorization *v1beta1.AuthorizationSpec) *v1beta1.TemporalCluster {
 	return &v1beta1.TemporalCluster{
 		TypeMeta:   v1beta1.TemporalClusterTypeMeta,

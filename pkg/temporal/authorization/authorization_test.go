@@ -31,6 +31,7 @@ func TestToTemporalAuthorizationPassesPermissionsRegexThrough(t *testing.T) {
 	result := authorization.ToTemporalAuthorization(&v1beta1.AuthorizationSpec{
 		PermissionsClaimName: "aud",
 		PermissionsRegex:     `^(?P<namespace>[a-z-]+):(?P<role>write)$`,
+		Audience:             "temporal",
 		JWTKeyProvider: v1beta1.AuthorizationSpecJWTKeyProvider{
 			KeySourceURIs:   []string{"https://keys.example/jwks"},
 			RefreshInterval: &metav1.Duration{Duration: time.Minute},
@@ -38,6 +39,7 @@ func TestToTemporalAuthorizationPassesPermissionsRegexThrough(t *testing.T) {
 	})
 
 	assert.Equal(t, `^(?P<namespace>[a-z-]+):(?P<role>write)$`, result.PermissionsRegex)
+	assert.Equal(t, "temporal", result.Audience)
 	assert.Equal(t, "aud", result.PermissionsClaimName)
 	assert.Equal(t, time.Minute, result.JWTKeyProvider.RefreshInterval)
 }

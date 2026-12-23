@@ -74,6 +74,8 @@ type Authorization struct {
 	config.Authorization `yaml:",inline"`
 	// PermissionsRegex parses each value of the permissions claim.
 	PermissionsRegex string `yaml:"permissionsRegex,omitempty"`
+	// Audience is the audience a token must carry.
+	Audience string `yaml:"audience,omitempty"`
 }
 
 type Persistence struct {

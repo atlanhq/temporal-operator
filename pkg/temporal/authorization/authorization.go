@@ -48,5 +48,6 @@ func ToTemporalAuthorization(authorization *v1beta1.AuthorizationSpec) config.Au
 			ClaimMapper:          authorization.ClaimMapper,
 		},
 		PermissionsRegex: authorization.PermissionsRegex,
+		Audience:         authorization.Audience,
 	}
 }
