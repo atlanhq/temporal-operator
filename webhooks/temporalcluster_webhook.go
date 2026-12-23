@@ -134,6 +134,10 @@ func (w *TemporalClusterWebhook) validateCluster(cluster *v1beta1.TemporalCluste
 		errs = append(errs, validatePermissionsRegex(cluster)...)
 	}
 
+	if cluster.Spec.Authorization != nil && cluster.Spec.Authorization.Audience != "" {
+		errs = append(errs, validateAudience(cluster)...)
+	}
+
 	frontendWithoutClientAuth := cluster.MTLSWithCertManagerEnabled() && cluster.Spec.MTLS.FrontendEnabled() &&
 		!cluster.Spec.MTLS.Frontend.ClientAuthRequired()
 	if permissionsRegexSet || (frontendWithoutClientAuth && cluster.Spec.MTLS.Frontend.AuthorizerRequired()) {
@@ -553,6 +557,21 @@ func validatePermissionsRegex(cluster *v1beta1.TemporalCluster) field.ErrorList 
 		if compiled.SubexpIndex(group) < 0 {
 			errs = append(errs, field.Invalid(path, regex, fmt.Sprintf("must contain the named group %q", group)))
 		}
+	}
+	return errs
+}
+
+// validateAudience refuses an audience the cluster would ignore. Only the default claim mapper reads it,
+// and it rejects a token for another audience whatever the authorizer.
+func validateAudience(cluster *v1beta1.TemporalCluster) field.ErrorList {
+	path := field.NewPath("spec", "authorization")
+	var errs field.ErrorList
+	if !cluster.Spec.Version.GreaterOrEqual(version.V1_29_0) {
+		errs = append(errs, field.Forbidden(path.Child("audience"), "temporal cluster version < 1.29.0 doesn't support audience"))
+	}
+	if !strings.EqualFold(cluster.Spec.Authorization.ClaimMapper, "default") {
+		errs = append(errs, field.Invalid(path.Child("claimMapper"), cluster.Spec.Authorization.ClaimMapper,
+			`must be "default" when audience is set, otherwise the audience is ignored`))
 	}
 	return errs
 }

@@ -519,6 +519,19 @@ string
 </tr>
 <tr>
 <td>
+<code>audience</code><br>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>Audience is the audience a JWT token must carry in its &ldquo;aud&rdquo; claim. Unset accepts any audience.
+It needs Temporal 1.29 or later and the default claim mapper.</p>
+</td>
+</tr>
+<tr>
+<td>
 <code>authorizer</code><br>
 <em>
 string

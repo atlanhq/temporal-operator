@@ -1025,6 +1025,11 @@ type AuthorizationSpec struct {
 	// +optional
 	PermissionsRegex string `json:"permissionsRegex,omitempty"`
 
+	// Audience is the audience a JWT token must carry in its "aud" claim. Unset accepts any audience.
+	// It needs Temporal 1.29 or later and the default claim mapper.
+	// +optional
+	Audience string `json:"audience,omitempty"`
+
 	// Authorizer defines the authorization mechanism to be used. It can be left as an empty string to
 	// use a no-operation authorizer (noopAuthorizer), or set to "default" to use the temporal's default
 	// authorizer (defaultAuthorizer).
